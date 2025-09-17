@@ -1,0 +1,759 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard Financeiro - Power BI Style</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif;
+            background-color: #f2f2f2;
+            color: #333;
+            overflow-x: hidden;
+        }
+        
+        .dashboard {
+            display: grid;
+            grid-template-columns: repeat(12, 1fr);
+            grid-gap: 15px;
+            padding: 15px;
+            max-width: 1920px;
+            margin: 0 auto;
+            background-color: #f2f2f2;
+            min-height: 100vh;
+        }
+        
+        .header {
+            grid-column: 1 / -1;
+            background: linear-gradient(90deg, #1e3c72 0%, #2a5298 100%);
+            color: white;
+            padding: 20px 30px;
+            border-radius: 0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        
+        .header h1 {
+            font-size: 28px;
+            font-weight: 300;
+            letter-spacing: 1px;
+        }
+        
+        .header .period {
+            font-size: 16px;
+            opacity: 0.9;
+            background: rgba(255,255,255,0.2);
+            padding: 8px 20px;
+            border-radius: 20px;
+        }
+        
+        .kpi-card {
+            background: white;
+            padding: 20px;
+            border-radius: 4px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.12);
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            overflow: hidden;
+            transition: all 0.3s ease;
+        }
+        
+        .kpi-card:hover {
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            transform: translateY(-2px);
+        }
+        
+        .kpi-card.primary {
+            grid-column: span 3;
+            border-top: 4px solid #0078d4;
+        }
+        
+        .kpi-card.success {
+            grid-column: span 3;
+            border-top: 4px solid #107c10;
+        }
+        
+        .kpi-card.warning {
+            grid-column: span 3;
+            border-top: 4px solid #ffb900;
+        }
+        
+        .kpi-card.info {
+            grid-column: span 3;
+            border-top: 4px solid #5c2d91;
+        }
+        
+        .kpi-title {
+            font-size: 14px;
+            color: #666;
+            margin-bottom: 10px;
+            font-weight: 400;
+        }
+        
+        .kpi-value {
+            font-size: 32px;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 5px;
+        }
+        
+        .kpi-subtitle {
+            font-size: 12px;
+            color: #888;
+        }
+        
+        .kpi-icon {
+            position: absolute;
+            right: 20px;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 48px;
+            opacity: 0.1;
+        }
+        
+        .chart-card {
+            background: white;
+            padding: 20px;
+            border-radius: 4px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.12);
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .chart-card.full-width {
+            grid-column: span 12;
+        }
+        
+        .chart-card.half-width {
+            grid-column: span 6;
+        }
+        
+        .chart-card.third-width {
+            grid-column: span 4;
+        }
+        
+        .chart-title {
+            font-size: 16px;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #eee;
+        }
+        
+        .chart-container {
+            position: relative;
+            flex-grow: 1;
+            min-height: 300px;
+        }
+        
+        .insight-card {
+            grid-column: span 4;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 25px;
+            border-radius: 4px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+        }
+        
+        .insight-card h3 {
+            font-size: 18px;
+            margin-bottom: 15px;
+            font-weight: 400;
+        }
+        
+        .insight-item {
+            background: rgba(255,255,255,0.2);
+            padding: 12px;
+            border-radius: 4px;
+            margin-bottom: 10px;
+            font-size: 14px;
+            backdrop-filter: blur(10px);
+        }
+        
+        .filters {
+            grid-column: span 12;
+            background: white;
+            padding: 15px 20px;
+            border-radius: 4px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.12);
+            display: flex;
+            gap: 20px;
+            align-items: center;
+        }
+        
+        .filter-label {
+            font-size: 14px;
+            color: #666;
+            font-weight: 500;
+        }
+        
+        .filter-button {
+            background: #0078d4;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.3s ease;
+        }
+        
+        .filter-button:hover {
+            background: #106ebe;
+        }
+        
+        canvas {
+            max-height: 100%;
+            max-width: 100%;
+        }
+        
+        @media (max-width: 1200px) {
+            .kpi-card {
+                grid-column: span 6 !important;
+            }
+            .chart-card.half-width {
+                grid-column: span 12 !important;
+            }
+            .insight-card {
+                grid-column: span 12 !important;
+            }
+        }
+        
+        @media (max-width: 768px) {
+            .kpi-card {
+                grid-column: span 12 !important;
+            }
+            .chart-card {
+                grid-column: span 12 !important;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="dashboard">
+        <!-- Header -->
+        <div class="header">
+            <h1>📊 Dashboard Financeiro - Análise de Performance</h1>
+            <div class="period">Janeiro - Agosto 2025</div>
+        </div>
+        
+        <!-- Filtros -->
+        <div class="filters">
+            <span class="filter-label">Período Analisado:</span>
+            <button class="filter-button">Jan-Ago 2025</button>
+            <span class="filter-label" style="margin-left: auto;">Última atualização: Agosto 2025</span>
+        </div>
+        
+        <!-- KPIs -->
+        <div class="kpi-card primary">
+            <div class="kpi-title">RECEITA TOTAL</div>
+            <div class="kpi-value">R$ 9,53 MI</div>
+            <div class="kpi-subtitle">+145,6% vs Janeiro</div>
+            <div class="kpi-icon">💰</div>
+        </div>
+        
+        <div class="kpi-card success">
+            <div class="kpi-title">LUCRO LÍQUIDO</div>
+            <div class="kpi-value">R$ 4,96 MI</div>
+            <div class="kpi-subtitle">52,07% de margem</div>
+            <div class="kpi-icon">💎</div>
+        </div>
+        
+        <div class="kpi-card warning">
+            <div class="kpi-title">MELHOR MÊS</div>
+            <div class="kpi-value">JULHO</div>
+            <div class="kpi-subtitle">R$ 1,72 MI em receitas</div>
+            <div class="kpi-icon">🏆</div>
+        </div>
+        
+        <div class="kpi-card info">
+            <div class="kpi-title">TICKET MÉDIO</div>
+            <div class="kpi-value">R$ 1,19 MI</div>
+            <div class="kpi-subtitle">Receita média mensal</div>
+            <div class="kpi-icon">📈</div>
+        </div>
+        
+        <!-- Gráficos -->
+        <div class="chart-card full-width">
+            <h3 class="chart-title">Evolução das Receitas e Lucros Mensais</h3>
+            <div class="chart-container">
+                <canvas id="evolutionChart"></canvas>
+            </div>
+        </div>
+        
+        <div class="chart-card half-width">
+            <h3 class="chart-title">Margem de Lucro Mensal (%)</h3>
+            <div class="chart-container">
+                <canvas id="marginChart"></canvas>
+            </div>
+        </div>
+        
+        <div class="chart-card half-width">
+            <h3 class="chart-title">Distribuição de Despesas</h3>
+            <div class="chart-container">
+                <canvas id="expensesChart"></canvas>
+            </div>
+        </div>
+        
+        <div class="chart-card third-width">
+            <h3 class="chart-title">Ranking de Receitas por Mês</h3>
+            <div class="chart-container">
+                <canvas id="rankingChart"></canvas>
+            </div>
+        </div>
+        
+        <div class="chart-card third-width">
+            <h3 class="chart-title">Composição: Receitas vs Custos</h3>
+            <div class="chart-container">
+                <canvas id="compositionChart"></canvas>
+            </div>
+        </div>
+        
+        <!-- Insights -->
+        <div class="insight-card">
+            <h3>💡 Insights Principais</h3>
+            <div class="insight-item">
+                <strong>🚀 Crescimento Explosivo:</strong> 145,6% de crescimento em 7 meses
+            </div>
+            <div class="insight-item">
+                <strong>💪 Alta Rentabilidade:</strong> Margem média de 52% é excepcional
+            </div>
+            <div class="insight-item">
+                <strong>⚡ Julho Recordista:</strong> Melhor mês com 60,6% de margem
+            </div>
+            <div class="insight-item">
+                <strong>📊 Oportunidade:</strong> Otimizar despesas administrativas (12,7%)
+            </div>
+        </div>
+        
+        <div class="chart-card full-width">
+            <h3 class="chart-title">Análise Comparativa - Receitas vs Custos vs Lucros</h3>
+            <div class="chart-container">
+                <canvas id="comparisonChart"></canvas>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        // Configuração global do Chart.js
+        Chart.defaults.font.family = "'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif";
+        Chart.defaults.color = '#333';
+        
+        // Dados
+        const meses = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto'];
+        const receitas = [698181.22, 1054034.80, 1027941.00, 1132818.50, 1249686.00, 1138956.38, 1715940.82, 1511365.22];
+        const lucros = [323088.41, 549582.10, 529358.13, 599724.32, 535301.09, 333986.02, 1040205.83, 870499.21];
+        const margens = [46.28, 52.14, 51.50, 52.94, 42.83, 29.32, 60.62, 57.60];
+        const custos = [97166.79, 172619.20, 246522.45, 237287.80, 237076.71, 285131.46, 332592.43, 48133.21];
+        const despesasOp = [162909.70, 204472.15, 132472.70, 183179.59, 272232.00, 154346.00, 236272.49, 212786.72];
+        
+        // Gráfico de Evolução
+        const ctxEvolution = document.getElementById('evolutionChart').getContext('2d');
+        new Chart(ctxEvolution, {
+            type: 'line',
+            data: {
+                labels: meses,
+                datasets: [
+                    {
+                        label: 'Receitas',
+                        data: receitas,
+                        borderColor: '#0078d4',
+                        backgroundColor: 'rgba(0, 120, 212, 0.1)',
+                        borderWidth: 3,
+                        tension: 0.4,
+                        pointRadius: 5,
+                        pointBackgroundColor: '#0078d4',
+                        pointBorderColor: '#fff',
+                        pointBorderWidth: 2,
+                        fill: true
+                    },
+                    {
+                        label: 'Lucro Líquido',
+                        data: lucros,
+                        borderColor: '#107c10',
+                        backgroundColor: 'rgba(16, 124, 16, 0.1)',
+                        borderWidth: 3,
+                        tension: 0.4,
+                        pointRadius: 5,
+                        pointBackgroundColor: '#107c10',
+                        pointBorderColor: '#fff',
+                        pointBorderWidth: 2,
+                        fill: true
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                interaction: {
+                    mode: 'index',
+                    intersect: false,
+                },
+                plugins: {
+                    legend: {
+                        position: 'top',
+                        labels: {
+                            usePointStyle: true,
+                            padding: 20
+                        }
+                    },
+                    tooltip: {
+                        backgroundColor: 'rgba(0, 0, 0, 0.8)',
+                        padding: 12,
+                        cornerRadius: 4,
+                        callbacks: {
+                            label: function(context) {
+                                return context.dataset.label + ': R$ ' + context.parsed.y.toLocaleString('pt-BR', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        grid: {
+                            color: 'rgba(0, 0, 0, 0.05)'
+                        },
+                        ticks: {
+                            callback: function(value) {
+                                return 'R$ ' + (value/1000000).toFixed(1) + 'M';
+                            }
+                        }
+                    },
+                    x: {
+                        grid: {
+                            display: false
+                        }
+                    }
+                }
+            }
+        });
+        
+        // Gráfico de Margem
+        const ctxMargin = document.getElementById('marginChart').getContext('2d');
+        const marginGradient = ctxMargin.createLinearGradient(0, 0, 0, 400);
+        marginGradient.addColorStop(0, 'rgba(92, 45, 145, 0.8)');
+        marginGradient.addColorStop(1, 'rgba(92, 45, 145, 0.2)');
+        
+        new Chart(ctxMargin, {
+            type: 'bar',
+            data: {
+                labels: meses,
+                datasets: [{
+                    label: 'Margem de Lucro (%)',
+                    data: margens,
+                    backgroundColor: marginGradient,
+                    borderColor: '#5c2d91',
+                    borderWidth: 2,
+                    borderRadius: 4
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        display: false
+                    },
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                return 'Margem: ' + context.parsed.y.toFixed(2) + '%';
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        max: 70,
+                        grid: {
+                            color: 'rgba(0, 0, 0, 0.05)'
+                        },
+                        ticks: {
+                            callback: function(value) {
+                                return value + '%';
+                            }
+                        }
+                    },
+                    x: {
+                        grid: {
+                            display: false
+                        }
+                    }
+                }
+            }
+        });
+        
+        // Gráfico de Pizza - Despesas
+        const ctxExpenses = document.getElementById('expensesChart').getContext('2d');
+        new Chart(ctxExpenses, {
+            type: 'doughnut',
+            data: {
+                labels: ['Custos Operacionais', 'Desp. Comerciais', 'Desp. Administrativas', 'Desp. Financeiras'],
+                datasets: [{
+                    data: [1656530.05, 360138.57, 1208529.10, 566858.04],
+                    backgroundColor: [
+                        '#d13438',
+                        '#ffb900',
+                        '#0078d4',
+                        '#5c2d91'
+                    ],
+                    borderWidth: 2,
+                    borderColor: '#fff'
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'bottom',
+                        labels: {
+                            padding: 15,
+                            font: {
+                                size: 11
+                            },
+                            usePointStyle: true
+                        }
+                    },
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                const label = context.label || '';
+                                const value = context.parsed;
+                                const total = context.dataset.data.reduce((a, b) => a + b, 0);
+                                const percentage = ((value / total) * 100).toFixed(1);
+                                return label + ': ' + percentage + '%';
+                            }
+                        }
+                    }
+                },
+                cutout: '60%'
+            }
+        });
+        
+        // Gráfico de Ranking
+        const ctxRanking = document.getElementById('rankingChart').getContext('2d');
+        const sortedData = meses.map((mes, i) => ({mes, receita: receitas[i]}))
+            .sort((a, b) => b.receita - a.receita);
+        
+        new Chart(ctxRanking, {
+            type: 'bar',
+            data: {
+                labels: sortedData.map(d => d.mes),
+                datasets: [{
+                    label: 'Receita',
+                    data: sortedData.map(d => d.receita),
+                    backgroundColor: [
+                        '#107c10',
+                        '#0078d4',
+                        '#0078d4',
+                        '#ffb900',
+                        '#ffb900',
+                        '#ffb900',
+                        '#d13438',
+                        '#d13438'
+                    ],
+                    borderRadius: 4
+                }]
+            },
+            options: {
+                indexAxis: 'y',
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        display: false
+                    },
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                return 'R$ ' + context.parsed.x.toLocaleString('pt-BR', {minimumFractionDigits: 2});
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    x: {
+                        beginAtZero: true,
+                        grid: {
+                            color: 'rgba(0, 0, 0, 0.05)'
+                        },
+                        ticks: {
+                            callback: function(value) {
+                                return 'R$ ' + (value/1000000).toFixed(1) + 'M';
+                            }
+                        }
+                    },
+                    y: {
+                        grid: {
+                            display: false
+                        }
+                    }
+                }
+            }
+        });
+        
+        // Gráfico de Composição
+        const ctxComposition = document.getElementById('compositionChart').getContext('2d');
+        new Chart(ctxComposition, {
+            type: 'line',
+            data: {
+                labels: meses,
+                datasets: [
+                    {
+                        label: 'Receitas',
+                        data: receitas,
+                        borderColor: '#0078d4',
+                        backgroundColor: 'rgba(0, 120, 212, 0.2)',
+                        fill: '+1'
+                    },
+                    {
+                        label: 'Custos + Despesas',
+                        data: custos.map((c, i) => c + despesasOp[i]),
+                        borderColor: '#d13438',
+                        backgroundColor: 'rgba(209, 52, 56, 0.2)',
+                        fill: 'origin'
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'top',
+                        labels: {
+                            usePointStyle: true
+                        }
+                    },
+                    tooltip: {
+                        mode: 'index',
+                        intersect: false,
+                        callbacks: {
+                            label: function(context) {
+                                return context.dataset.label + ': R$ ' + context.parsed.y.toLocaleString('pt-BR', {minimumFractionDigits: 2});
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        stacked: false,
+                        grid: {
+                            color: 'rgba(0, 0, 0, 0.05)'
+                        },
+                        ticks: {
+                            callback: function(value) {
+                                return 'R$ ' + (value/1000).toFixed(0) + 'k';
+                            }
+                        }
+                    },
+                    x: {
+                        grid: {
+                            display: false
+                        }
+                    }
+                }
+            }
+        });
+        
+        // Gráfico de Comparação
+        const ctxComparison = document.getElementById('comparisonChart').getContext('2d');
+        new Chart(ctxComparison, {
+            type: 'bar',
+            data: {
+                labels: meses,
+                datasets: [
+                    {
+                        label: 'Receitas',
+                        data: receitas,
+                        backgroundColor: 'rgba(0, 120, 212, 0.8)',
+                        borderColor: '#0078d4',
+                        borderWidth: 1,
+                        borderRadius: 4
+                    },
+                    {
+                        label: 'Custos Operacionais',
+                        data: custos,
+                        backgroundColor: 'rgba(209, 52, 56, 0.8)',
+                        borderColor: '#d13438',
+                        borderWidth: 1,
+                        borderRadius: 4
+                    },
+                    {
+                        label: 'Despesas',
+                        data: despesasOp,
+                        backgroundColor: 'rgba(255, 185, 0, 0.8)',
+                        borderColor: '#ffb900',
+                        borderWidth: 1,
+                        borderRadius: 4
+                    },
+                    {
+                        label: 'Lucro Líquido',
+                        data: lucros,
+                        backgroundColor: 'rgba(16, 124, 16, 0.8)',
+                        borderColor: '#107c10',
+                        borderWidth: 1,
+                        borderRadius: 4
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'top',
+                        labels: {
+                            usePointStyle: true,
+                            padding: 20
+                        }
+                    },
+                    tooltip: {
+                        mode: 'index',
+                        intersect: false,
+                        callbacks: {
+                            label: function(context) {
+                                return context.dataset.label + ': R$ ' + context.parsed.y.toLocaleString('pt-BR', {minimumFractionDigits: 2});
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        grid: {
+                            color: 'rgba(0, 0, 0, 0.05)'
+                        },
+                        ticks: {
+                            callback: function(value) {
+                                return 'R$ ' + (value/1000).toFixed(0) + 'k';
+                            }
+                        }
+                    },
+                    x: {
+                        grid: {
+                            display: false
+                        }
+                    }
+                }
+            }
+        });
+    </script>
+</body>
+</html>
